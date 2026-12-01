@@ -60,3 +60,12 @@ describe('export', () => {
     expect(md).not.toContain('## Provenance');
   });
 });
+
+describe('exportText emphasis stripping', () => {
+  it('strips _italic_ and **bold** markers from meta line', () => {
+    const txt = exportText([task()], { exportedAt: '2026-12-02T00:00:00Z' });
+    expect(txt).not.toContain('_Exported');
+    expect(txt).toContain('Exported 2026-12-02T00:00:00Z');
+    expect(txt).not.toMatch(/[_*]/);
+  });
+});

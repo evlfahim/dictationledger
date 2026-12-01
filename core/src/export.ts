@@ -64,7 +64,10 @@ export function exportText(tasks: Task[], opts: ExportOptions = {}): string {
   const md = exportMarkdown(tasks, opts);
   return md
     .replace(/^#+\s*/gm, '')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/__([^_]+)__/g, '$1')
+    .replace(/_([^_]+)_/g, '$1')
     .replace(/\[([ x])\]/g, '[$1]')
     .replace(/#([A-Za-z][\w-]*)/g, '$1');
 }
