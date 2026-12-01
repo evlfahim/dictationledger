@@ -1,6 +1,8 @@
-import { CORE_VERSION, type Segment } from '@dictationledger/core';
+import { CORE_VERSION, type Segment, type Task, type TaskStatus, type TaskView } from '@dictationledger/core';
 import { DictationController, formatMs, type DictationState } from './dictation';
 import { ReviewController, type ReviewState } from './review';
+import { LedgerController, type LedgerState } from './ledger';
+import { PaletteController, type PaletteState } from './palette';
 import './style.css';
 
 const app = document.querySelector<HTMLDivElement>('#app');
@@ -8,19 +10,58 @@ if (!app) throw new Error('#app not found');
 
 const controller = new DictationController();
 const review = new ReviewController();
+const ledger = new LedgerController();
+const palette = new PaletteController();
 
 function dictationSegmentsToCore(state: DictationState, transcriptId: string): Segment[] {
   return state.segments.map((s) => ({
-    id: s.id,
-    transcriptId,
-    startMs: s.startMs,
-    endMs: s.endMs,
-    text: s.text,
-    confidence: s.confidence,
+    id: s.id, transcriptId, startMs: s.startMs, endMs: s.endMs, text: s.text, confidence: s.confidence,
   }));
 }
 
-function render(state: DictationState, rev: ReviewState) {
+function escapeHtml(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+}
+function escapeAttr(s: string): string { return escapeHtml(s); }
+
+function taskTags(t: Task): string {
+  return `${t.due ? `<span class="tag">${escapeHtml(t.due.slice(0, 10))}</span>` : ''}
+    ${t.assignee ? `<span class="tag">@${escapeHtml(t.assignee)}</span>` : ''}
+    ${t.project ? `<span class="tag">#${escapeHtml(t.project)}</span>` : ''}`;
+}
+
+function taskCard(t: Task): string {
+  return `<li class="task-card" data-id="${t.id}">
+    <button class="status-dot status-${t.status}" data-id="${t.id}" title="Cycle status (${t.status})"></button>
+    <div class="task-body">
+      <span class="task-title">${escapeHtml(t.title)}</span>
+      <span class="task-tags">${taskTags(t)}</span>
+    </div>
+    <button class="task-del" data-id="${t.id}" title="Delete">✕</button>
+  </li>`;
+}
+
+function ledgerView(st: LedgerState): string {
+  if (st.view === 'board') {
+    const byStatus = ledger.byStatus();
+    const cols = (['todo', 'in_progress', 'done', 'cancelled'] as TaskStatus[]).map((s) => {
+      const items = byStatus.get(s) ?? [];
+      return `<div class="board-col"><h3>${s.replace('_', ' ')} <span class="count">${items.length}</span></h3>
+        <ul class="board-list">${items.map(taskCard).join('') || '<li class="empty-col">—</li>'}</ul></div>`;
+    }).join('');
+    return `<div class="board">${cols}</div>`;
+  }
+  if (st.view === 'calendar') {
+    const byDay = ledger.byDay();
+    if (byDay.size === 0) return `<p class="empty">No tasks match.</p>`;
+    return [...byDay.entries()].map(([day, tasks]) => `
+      <div class="cal-day"><h3>${escapeHtml(day)}</h3><ul class="task-list">${tasks.map(taskCard).join('')}</ul></div>`).join('');
+  }
+  if (st.tasks.length === 0) return `<p class="empty">No tasks match.</p>`;
+  return `<ul class="task-list">${st.tasks.map(taskCard).join('')}</ul>`;
+}
+
+function render(state: DictationState, rev: ReviewState, led: LedgerState, pal: PaletteState) {
   const segments = state.segments.map((s) => `
     <li class="segment">
       <span class="ts">${formatMs(s.startMs)}–${formatMs(s.endMs)}</span>
@@ -42,22 +83,30 @@ function render(state: DictationState, rev: ReviewState) {
       <div class="review-src">from <span class="ts">${escapeHtml(i.segmentText)}</span> · ${Math.round(i.confidence * 100)}%</div>
     </li>`).join('');
 
-  const saved = rev.saved.length ? `
-    <section class="saved">
-      <h2>Saved tasks (${rev.saved.length})</h2>
-      <ul class="saved-list">${rev.saved.map((t) => `
-        <li><span class="saved-title">${escapeHtml(t.title)}</span>
-          ${t.due ? `<span class="tag">${escapeHtml(t.due)}</span>` : ''}
-          ${t.assignee ? `<span class="tag">@${escapeHtml(t.assignee)}</span>` : ''}
-          ${t.project ? `<span class="tag">#${escapeHtml(t.project)}</span>` : ''}
-        </li>`).join('')}</ul>
-    </section>` : '';
+  const viewTabs = (['list', 'board', 'calendar'] as TaskView[]).map((v) =>
+    `<button class="view-tab ${led.view === v ? 'active' : ''}" data-view="${v}">${v}</button>`).join('');
+
+  const projectOpts = led.projects.map((p) => `<option value="${escapeAttr(p)}" ${led.projectFilter === p ? 'selected' : ''}>${escapeHtml(p)}</option>`).join('');
+  const statusOpts = (['all', 'todo', 'in_progress', 'done', 'cancelled'] as const).map((s) =>
+    `<option value="${s}" ${led.statusFilter === s ? 'selected' : ''}>${s}</option>`).join('');
+
+  const paletteHtml = pal.open ? `
+    <div class="palette-backdrop" id="palette-backdrop">
+      <div class="palette" role="dialog" aria-label="Command palette">
+        <input id="palette-input" class="palette-input" type="text" placeholder="Type a command…" value="${escapeAttr(pal.query)}" autocomplete="off" />
+        <ul class="palette-list">
+          ${pal.commands.map((c, i) => `<li class="palette-item ${i === pal.selectedIndex ? 'selected' : ''}" data-index="${i}">
+            <span>${escapeHtml(c.label)}</span>${c.hint ? `<span class="palette-hint">${escapeHtml(c.hint)}</span>` : ''}</li>`).join('') || '<li class="empty">No commands</li>'}
+        </ul>
+      </div>
+    </div>` : '';
 
   app!.innerHTML = `
     <main class="shell">
       <header class="topbar">
         <h1>DictationLedger</h1>
         <span class="muted">core v${CORE_VERSION}</span>
+        <button id="palette-btn" class="ghost" title="Command palette (⌘K)">⌘K</button>
       </header>
 
       <section class="dictate">
@@ -95,20 +144,39 @@ function render(state: DictationState, rev: ReviewState) {
              ${rev.items.length > 0 ? `<button id="save" class="primary">Save ${rev.items.length} task${rev.items.length === 1 ? '' : 's'}</button>` : ''}`}
       </section>
 
-      ${saved}
+      <section class="ledger">
+        <div class="ledger-head">
+          <h2>Ledger (${led.tasks.length})</h2>
+          <div class="view-tabs">${viewTabs}</div>
+        </div>
+        <div class="ledger-filters">
+          <input id="ledger-search" type="search" placeholder="Search tasks…" value="${escapeAttr(led.search)}" />
+          <select id="ledger-project"><option value="">All projects</option>${projectOpts}</select>
+          <select id="ledger-status">${statusOpts}</select>
+        </div>
+        ${ledgerView(led)}
+      </section>
 
       <footer>
         <button id="reset" class="ghost">Clear</button>
       </footer>
-    </main>`;
+    </main>
+    ${paletteHtml}`;
+
+  if (pal.open) {
+    const input = document.querySelector<HTMLInputElement>('#palette-input');
+    if (input && document.activeElement !== input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+  }
 }
 
 let lastKey = '';
 let lastRevKey = '';
+let lastLedKey = '';
+let lastPalKey = '';
 
-function currentReview(): ReviewState { return review.getState(); }
-
-function renderAll() { render(controller.getState(), currentReview()); }
+function renderAll() {
+  render(controller.getState(), review.getState(), ledger.getState(), palette.getState());
+}
 
 controller.subscribe((state) => {
   const key = `${state.recording}|${state.segments.length}|${state.error}|${state.audioUrl}|${state.supported}`;
@@ -124,6 +192,26 @@ review.subscribe((rev) => {
   const key = `${rev.items.length}|${rev.saved.length}|${rev.items.map((i) => i.title + i.due + i.assignee + i.project).join('|')}`;
   if (key !== lastRevKey) { lastRevKey = key; renderAll(); }
 });
+
+ledger.subscribe((led) => {
+  const key = `${led.view}|${led.search}|${led.projectFilter}|${led.statusFilter}|${led.tasks.map((t) => t.id + t.status + t.title + t.due).join('|')}`;
+  if (key !== lastLedKey) { lastLedKey = key; renderAll(); }
+});
+
+palette.subscribe((pal) => {
+  const key = `${pal.open}|${pal.query}|${pal.selectedIndex}|${pal.commands.map((c) => c.id).join('|')}`;
+  if (key !== lastPalKey) { lastPalKey = key; renderAll(); }
+});
+
+// Commands
+palette.setCommands([
+  { id: 'view-list', label: 'View: List', run: () => ledger.setView('list') },
+  { id: 'view-board', label: 'View: Board', run: () => ledger.setView('board') },
+  { id: 'view-calendar', label: 'View: Calendar', run: () => ledger.setView('calendar') },
+  { id: 'extract', label: 'Extract tasks from transcript', run: () => document.querySelector<HTMLButtonElement>('#extract')?.click() },
+  { id: 'save', label: 'Save reviewed tasks', run: () => document.querySelector<HTMLButtonElement>('#save')?.click() },
+  { id: 'clear', label: 'Clear dictation', run: () => document.querySelector<HTMLButtonElement>('#reset')?.click() },
+]);
 
 // Delegated listeners
 app.addEventListener('pointerdown', (e) => {
@@ -142,14 +230,30 @@ app.addEventListener('click', (e) => {
     review.extract(segs, st.audioUrl);
     return;
   }
-  if (t.closest('#save')) { review.save(); return; }
+  if (t.closest('#save')) {
+    const saved = review.save();
+    if (saved.length) ledger.addTasks(saved);
+    return;
+  }
+  if (t.closest('#palette-btn')) { palette.toggle(); return; }
+  if (t.closest('#palette-backdrop') && t.id === 'palette-backdrop') { palette.closePalette(); return; }
+  const viewTab = t.closest('.view-tab') as HTMLElement | null;
+  if (viewTab) { ledger.setView(viewTab.dataset.view as TaskView); return; }
+  const item = t.closest('.palette-item') as HTMLElement | null;
+  if (item) { palette.execute(Number(item.dataset.index)); return; }
   const del = t.closest('.r-del') as HTMLElement | null;
   if (del) { review.remove(del.dataset.id!); return; }
+  const dot = t.closest('.status-dot') as HTMLElement | null;
+  if (dot) { ledger.cycleStatus(dot.dataset.id!); return; }
+  const taskDel = t.closest('.task-del') as HTMLElement | null;
+  if (taskDel) { ledger.removeTask(taskDel.dataset.id!); return; }
 });
 
 app.addEventListener('input', (e) => {
   const t = e.target as HTMLElement;
   const id = t.dataset.id;
+  if (t.id === 'ledger-search') { ledger.setSearch((t as HTMLInputElement).value); return; }
+  if (t.id === 'palette-input') { palette.setQuery((t as HTMLInputElement).value); return; }
   if (!id) return;
   if (t.classList.contains('r-title')) review.update(id, { title: (t as HTMLInputElement).value }, { silent: true });
   else if (t.classList.contains('r-due')) review.update(id, { due: (t as HTMLInputElement).value || null }, { silent: true });
@@ -157,13 +261,21 @@ app.addEventListener('input', (e) => {
   else if (t.classList.contains('r-project')) review.update(id, { project: (t as HTMLInputElement).value || null }, { silent: true });
 });
 
-function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-}
-function escapeAttr(s: string): string { return escapeHtml(s); }
+app.addEventListener('change', (e) => {
+  const t = e.target as HTMLElement;
+  if (t.id === 'ledger-project') ledger.setProjectFilter((t as HTMLSelectElement).value || null);
+  else if (t.id === 'ledger-status') ledger.setStatusFilter((t as HTMLSelectElement).value as TaskStatus | 'all');
+});
 
-let spaceHeld = false;
 window.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); palette.toggle(); return; }
+  if (palette.getState().open) {
+    if (e.key === 'Escape') { palette.closePalette(); return; }
+    if (e.key === 'ArrowDown') { e.preventDefault(); palette.move(1); return; }
+    if (e.key === 'ArrowUp') { e.preventDefault(); palette.move(-1); return; }
+    if (e.key === 'Enter') { e.preventDefault(); palette.execute(); return; }
+    return;
+  }
   if (e.code === 'Space' && !spaceHeld && !isTypingTarget(e.target)) {
     spaceHeld = true; e.preventDefault(); controller.start();
   }
@@ -171,9 +283,11 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => {
   if (e.code === 'Space' && spaceHeld) { spaceHeld = false; controller.stop(); }
 });
+
 function isTypingTarget(t: EventTarget | null): boolean {
   if (!(t instanceof HTMLElement)) return false;
   return ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || t.isContentEditable;
 }
 
+let spaceHeld = false;
 renderAll();
