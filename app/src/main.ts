@@ -1,4 +1,4 @@
-import { CORE_VERSION, type Segment, type Task, type TaskStatus, type TaskView } from '@dictationledger/core';
+import { CORE_VERSION, searchAll, type Segment, type Task, type TaskStatus, type TaskView } from '@dictationledger/core';
 import { DictationController, formatMs, type DictationState } from './dictation';
 import { ReviewController, type ReviewState } from './review';
 import { LedgerController, type LedgerState } from './ledger';
@@ -63,6 +63,22 @@ function taskCard(t: Task): string {
     </div>
     <button class="task-del" data-id="${t.id}" title="Delete">✕</button>
   </li>`;
+}
+
+function searchBlock(query: string): string {
+  const q = query.trim();
+  if (!q) return '';
+  const r = searchAll(q, { transcripts, tasks: ledger.allTasks() });
+  const trRows = r.transcripts.slice(0, 5).map((t) => `
+    <li class="search-hit"><span class="search-kind">transcript</span> <strong>${escapeHtml(t.title)}</strong>
+      ${t.audioRef ? `<span class="muted">· ${escapeHtml(t.audioRef)}</span>` : ''}
+      <span class="muted">· ${t.segments.length} segment${t.segments.length === 1 ? '' : 's'}</span></li>`).join('');
+  const audioRows = r.audioRefs.slice(0, 5).map((a) => `<li class="search-hit"><span class="search-kind">audio</span> ${escapeHtml(a)}</li>`).join('');
+  const total = r.tasks.length + r.transcripts.length + r.audioRefs.length;
+  return `<div class="search-results">
+    <h3>Search results (${total})</h3>
+    ${trRows || audioRows ? `<ul class="search-list">${trRows}${audioRows}</ul>` : '<p class="empty">No transcript or audio matches.</p>'}
+  </div>`;
 }
 
 function ledgerView(st: LedgerState): string {
@@ -183,6 +199,7 @@ function render(state: DictationState, rev: ReviewState, led: LedgerState, pal: 
             <button id="export-pdf" class="ghost" title="Print / save as PDF">PDF</button>
           </div>
         </div>
+        ${searchBlock(led.search)}
         ${ledgerView(led)}
       </section>
 
