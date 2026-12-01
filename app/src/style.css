@@ -1,0 +1,5 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body { margin: 0; background: #0f1115; color: #e8e8ea; }
+.shell { max-width: 40rem; margin: 4rem auto; padding: 0 1.5rem; }
+h1 { font-size: 2rem; margin-bottom: 0.25rem; }
+.muted { opacity: 0.6; font-size: 0.85rem; }

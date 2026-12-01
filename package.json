@@ -1,0 +1,17 @@
+{
+  "name": "dictationledger",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": ["core", "app"],
+  "scripts": {
+    "dev": "npm run dev --workspace app",
+    "build": "npm run build --workspace app",
+    "test": "vitest run",
+    "typecheck": "npm run build --workspace app"
+  },
+  "devDependencies": {
+    "typescript": "~7.0.2",
+    "vitest": "^3.2.4"
+  }
+}

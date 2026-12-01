@@ -27,7 +27,7 @@ TypeScript + Vite PWA (plain web, no heavy framework), IndexedDB for state, Web 
 Core logic lives in a framework-agnostic TypeScript package (core/: parser, task model, provenance, export) with no DOM/browser dependencies; the PWA and the future browser extension both import it, so the extension is a thin wrapper (content script + popup) over the same core
 
 ## Steps
-- [ ] 1. Scaffold Vite + TypeScript project with core/ (pure logic) and app/ (PWA UI) packages and a vitest test runner
+- [x] 1. Scaffold Vite + TypeScript project with core/ (pure logic) and app/ (PWA UI) packages and a vitest test runner
 - [ ] 2. Define the data model in core/: Transcript, Segment, Task (id, title, due, assignee, project, status, provenance {transcriptId, segmentId, audioRef}) with unit tests
 - [ ] 3. Implement transcript parser/task extractor in core/ (regex + optional local NLP) with tests for due-date and assignee extraction
 - [ ] 4. Build the dictation UI: hold-to-talk button, live transcript view, segment timestamps, and audio recording
