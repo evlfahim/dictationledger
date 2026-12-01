@@ -1,2 +1,3 @@
 export * from './model';
-export const CORE_VERSION = '0.2.0';
+export * from './parser';
+export const CORE_VERSION = '0.3.0';
