@@ -17,6 +17,7 @@ const ledger = new LedgerController();
 const palette = new PaletteController();
 
 let transcripts: Transcript[] = [];
+let vaultLoaded = false;
 let online = navigator.onLine;
 window.addEventListener('online', () => { online = true; renderAll(); });
 window.addEventListener('offline', () => { online = false; renderAll(); });
@@ -249,7 +250,7 @@ review.subscribe((rev) => {
 ledger.subscribe((led) => {
   const key = `${led.view}|${led.search}|${led.projectFilter}|${led.statusFilter}|${led.tasks.map((t) => t.id + t.status + t.title + t.due).join('|')}`;
   if (key !== lastLedKey) { lastLedKey = key; renderAll(); }
-  persist();
+  if (vaultLoaded) persist();
 });
 
 palette.subscribe((pal) => {
@@ -373,5 +374,6 @@ let spaceHeld = false;
 renderAll();
 loadVault().then((data) => {
   transcripts = data.transcripts;
+  vaultLoaded = true;
   ledger.loadTasks(data.tasks);
 });
