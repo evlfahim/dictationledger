@@ -3,6 +3,7 @@ import { DictationController, formatMs, type DictationState } from './dictation'
 import { ReviewController, type ReviewState } from './review';
 import { LedgerController, type LedgerState } from './ledger';
 import { PaletteController, type PaletteState } from './palette';
+import { exportMarkdownFile, exportTextFile, exportPdf } from './export';
 import './style.css';
 
 const app = document.querySelector<HTMLDivElement>('#app');
@@ -153,6 +154,11 @@ function render(state: DictationState, rev: ReviewState, led: LedgerState, pal: 
           <input id="ledger-search" type="search" placeholder="Search tasks…" value="${escapeAttr(led.search)}" />
           <select id="ledger-project"><option value="">All projects</option>${projectOpts}</select>
           <select id="ledger-status">${statusOpts}</select>
+          <div class="export-btns">
+            <button id="export-md" class="ghost" title="Download Markdown">MD</button>
+            <button id="export-txt" class="ghost" title="Download plain text">TXT</button>
+            <button id="export-pdf" class="ghost" title="Print / save as PDF">PDF</button>
+          </div>
         </div>
         ${ledgerView(led)}
       </section>
@@ -211,6 +217,9 @@ palette.setCommands([
   { id: 'extract', label: 'Extract tasks from transcript', run: () => document.querySelector<HTMLButtonElement>('#extract')?.click() },
   { id: 'save', label: 'Save reviewed tasks', run: () => document.querySelector<HTMLButtonElement>('#save')?.click() },
   { id: 'clear', label: 'Clear dictation', run: () => document.querySelector<HTMLButtonElement>('#reset')?.click() },
+  { id: 'export-md', label: 'Export: Markdown', run: () => document.querySelector<HTMLButtonElement>('#export-md')?.click() },
+  { id: 'export-txt', label: 'Export: Plain text', run: () => document.querySelector<HTMLButtonElement>('#export-txt')?.click() },
+  { id: 'export-pdf', label: 'Export: PDF (print)', run: () => document.querySelector<HTMLButtonElement>('#export-pdf')?.click() },
 ]);
 
 // Delegated listeners
@@ -223,6 +232,9 @@ window.addEventListener('pointerup', () => { if (controller.getState().recording
 app.addEventListener('click', (e) => {
   const t = e.target as HTMLElement;
   if (t.closest('#reset')) { controller.reset(); review.clear(); return; }
+  if (t.closest('#export-md')) { exportMarkdownFile(ledger.getState().tasks); return; }
+  if (t.closest('#export-txt')) { exportTextFile(ledger.getState().tasks); return; }
+  if (t.closest('#export-pdf')) { exportPdf(ledger.getState().tasks); return; }
   if (t.closest('#extract')) {
     const st = controller.getState();
     const transcriptId = `tr-${Date.now().toString(36)}`;

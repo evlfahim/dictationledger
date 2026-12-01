@@ -33,7 +33,7 @@ Core logic lives in a framework-agnostic TypeScript package (core/: parser, task
 - [x] 4. Build the dictation UI: hold-to-talk button, live transcript view, segment timestamps, and audio recording
 - [x] 5. Wire task extraction into the UI: review/edit extracted tasks before saving, each linked to its source segment
 - [x] 6. Add task views (list, board, calendar) and ⌘K command palette over the same store
-- [ ] 7. Implement one-click export (Markdown/text/PDF) with provenance footnotes and tests
+- [x] 7. Implement one-click export (Markdown/text/PDF) with provenance footnotes and tests
 - [ ] 8. Add local persistence: IndexedDB store + plain-text vault export/import, with a round-trip test
 - [ ] 9. Add search across transcripts, tasks, and audio
 - [ ] 10. Add keyboard shortcuts and hotkey dictation; polish empty states and offline behavior

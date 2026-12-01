@@ -88,3 +88,6 @@ footer { margin-top: 2rem; text-align: center; }
 .palette-item { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0.75rem; border-radius: 0.4rem; cursor: pointer; font-size: 0.9rem; }
 .palette-item.selected { background: #2f6fed; color: #fff; }
 .palette-hint { opacity: 0.6; font-size: 0.75rem; }
+
+.export-btns { display: flex; gap: 0.35rem; margin-left: auto; }
+.export-btns .ghost { padding: 0.3rem 0.6rem; font-size: 0.75rem; }
