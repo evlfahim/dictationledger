@@ -6,10 +6,12 @@ import type { Task } from './model';
 
 export interface ExportOptions {
   title?: string;
-  /** Only include tasks due on or before this date (YYYY-MM-DD). */
+  /** Only include tasks due on or before this date (YYYY-MM-DD). Undated tasks are kept unless excludeUndated is set. */
   dueBefore?: string | null;
-  /** Only include tasks due on or after this date (YYYY-MM-DD). */
+  /** Only include tasks due on or after this date (YYYY-MM-DD). Undated tasks are kept unless excludeUndated is set. */
   dueAfter?: string | null;
+  /** When true, tasks with no due date are excluded when dueBefore/dueAfter are set (default false). */
+  excludeUndated?: boolean;
   /** Only include tasks with this status (or 'all'). */
   status?: string | null;
   /** Include provenance footnotes (default true). */
@@ -21,8 +23,9 @@ export interface ExportOptions {
 export function filterTasks(tasks: Task[], opts: ExportOptions = {}): Task[] {
   return tasks.filter((t) => {
     if (opts.status && opts.status !== 'all' && t.status !== opts.status) return false;
-    if (opts.dueBefore && (!t.due || t.due.slice(0, 10) > opts.dueBefore.slice(0, 10))) return false;
-    if (opts.dueAfter && (!t.due || t.due.slice(0, 10) < opts.dueAfter.slice(0, 10))) return false;
+    if (opts.dueBefore && t.due && t.due.slice(0, 10) > opts.dueBefore.slice(0, 10)) return false;
+    if (opts.dueAfter && t.due && t.due.slice(0, 10) < opts.dueAfter.slice(0, 10)) return false;
+    if (opts.excludeUndated && (opts.dueBefore || opts.dueAfter) && !t.due) return false;
     return true;
   }).sort((a, b) => (a.due ?? '9999-12-31').localeCompare(b.due ?? '9999-12-31'));
 }

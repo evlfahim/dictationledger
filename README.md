@@ -11,7 +11,7 @@ Local-first dictation-to-task app: spoken notes become linked todos with full pr
 
 ```bash
 npm install
-npm run dev      # Vite dev server (app/), http://localhost:5173
+npm run dev      # Vite dev server (app/), http://localhost:5173 (strictPort — fails rather than silently picking another port)
 npm test         # vitest (core/) — unit tests for model, parser, store, export, search, vault, persistence
 npm run build    # typecheck (tsc --noEmit) + production build (app/dist)
 ```
@@ -82,7 +82,7 @@ To build the extension, add it as a third workspace (`extension/`) with a `packa
 - `model.ts` — `Transcript`, `Segment`, `Task`, `Provenance`, `TASK_STATUSES`, `createTask`, `createTranscript`, `updateTask`, `isTask`, `ModelError`
 - `parser.ts` — `extractFromTranscript`, `extractFromSegment`, `extractFromSentence`, `parseDueDate`, `parseAssignee`, `parseProject`, `NlpProvider` (optional local NLP injection)
 - `store.ts` — `TaskStore` (in-memory task collection with query helpers)
-- `export.ts` — `filterTasks`, `exportMarkdown`, `exportText`, `exportHtml` (provenance footnotes)
+- `export.ts` — `filterTasks`, `exportMarkdown`, `exportText`, `exportHtml` (provenance footnotes). `filterTasks` keeps undated tasks when `dueBefore`/`dueAfter` are set, unless `excludeUndated: true` is passed.
 - `search.ts` — `searchAll` (tasks + transcripts + audio refs)
 - `vault.ts` — `serializeVault`, `parseVault`, `VaultError` (plain-text vault format)
 - `persistence.ts` — `VaultStore` interface, `MemoryVaultStore`, `vaultRoundTrip`

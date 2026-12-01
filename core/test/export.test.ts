@@ -18,8 +18,14 @@ describe('export', () => {
       task({ id: 'c', status: 'todo', due: null }),
     ];
     expect(filterTasks(tasks, { status: 'todo' }).map((t) => t.id)).toEqual(['a', 'c']);
-    expect(filterTasks(tasks, { dueAfter: '2026-12-05' }).map((t) => t.id)).toEqual(['b']);
-    expect(filterTasks(tasks, { dueBefore: '2026-12-05' }).map((t) => t.id)).toEqual(['a']);
+    // undated tasks are kept by default
+    expect(filterTasks(tasks, { dueAfter: '2026-12-05' }).map((t) => t.id)).toEqual(['b', 'c']);
+    expect(filterTasks(tasks, { dueBefore: '2026-12-05' }).map((t) => t.id)).toEqual(['a', 'c']);
+    // excludeUndated drops undated tasks when a date filter is set
+    expect(filterTasks(tasks, { dueAfter: '2026-12-05', excludeUndated: true }).map((t) => t.id)).toEqual(['b']);
+    expect(filterTasks(tasks, { dueBefore: '2026-12-05', excludeUndated: true }).map((t) => t.id)).toEqual(['a']);
+    // excludeUndated without a date filter does not drop undated tasks
+    expect(filterTasks(tasks, { excludeUndated: true }).map((t) => t.id)).toEqual(['a', 'b', 'c']);
   });
 
   it('exports markdown with footnotes', () => {

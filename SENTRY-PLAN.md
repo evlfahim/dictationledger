@@ -41,4 +41,4 @@ Core logic lives in a framework-agnostic TypeScript package (core/: parser, task
 - [x] 12. Fix the startup race: defer persist() until loadVault() resolves (or guard the initial subscribe emission) so the empty state can't overwrite IndexedDB
 - [x] 13. Fix exportText to strip/handle _italic_ markers (and any other markdown emphasis) in the meta line
 - [x] 14. Improve the extractor: keep the verb/subject after assignee mentions (e.g. 'review it') and strip leading 'I need to' markers from titles
-- [ ] 15. Document/fix filterTasks semantics so undated tasks are kept (or explicitly excluded) when dueBefore/dueAfter are set, and set strictPort or fix the README dev-server URL
+- [x] 15. Document/fix filterTasks semantics so undated tasks are kept (or explicitly excluded) when dueBefore/dueAfter are set, and set strictPort or fix the README dev-server URL
