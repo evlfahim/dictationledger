@@ -30,7 +30,7 @@ Core logic lives in a framework-agnostic TypeScript package (core/: parser, task
 - [x] 1. Scaffold Vite + TypeScript project with core/ (pure logic) and app/ (PWA UI) packages and a vitest test runner
 - [x] 2. Define the data model in core/: Transcript, Segment, Task (id, title, due, assignee, project, status, provenance {transcriptId, segmentId, audioRef}) with unit tests
 - [x] 3. Implement transcript parser/task extractor in core/ (regex + optional local NLP) with tests for due-date and assignee extraction
-- [ ] 4. Build the dictation UI: hold-to-talk button, live transcript view, segment timestamps, and audio recording
+- [x] 4. Build the dictation UI: hold-to-talk button, live transcript view, segment timestamps, and audio recording
 - [ ] 5. Wire task extraction into the UI: review/edit extracted tasks before saving, each linked to its source segment
 - [ ] 6. Add task views (list, board, calendar) and ⌘K command palette over the same store
 - [ ] 7. Implement one-click export (Markdown/text/PDF) with provenance footnotes and tests

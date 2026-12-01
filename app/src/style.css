@@ -1,5 +1,30 @@
-:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+:root { color-scheme: dark; font-family: system-ui, sans-serif; }
+* { box-sizing: border-box; }
 body { margin: 0; background: #0f1115; color: #e8e8ea; }
-.shell { max-width: 40rem; margin: 4rem auto; padding: 0 1.5rem; }
-h1 { font-size: 2rem; margin-bottom: 0.25rem; }
-.muted { opacity: 0.6; font-size: 0.85rem; }
+.shell { max-width: 44rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.topbar { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 1.5rem; }
+h1 { font-size: 1.6rem; margin: 0; }
+h2 { font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.7; margin: 1.5rem 0 0.5rem; }
+.muted { opacity: 0.55; font-size: 0.8rem; }
+.dictate { text-align: center; padding: 1.5rem 0; border: 1px dashed #2a2f3a; border-radius: 1rem; background: #14171d; }
+.talk { display: inline-flex; align-items: center; gap: 0.75rem; font-size: 1.1rem; padding: 1rem 2rem; border-radius: 999px; border: 1px solid #3a4150; background: #1c212b; color: inherit; cursor: pointer; user-select: none; touch-action: none; transition: transform 0.1s, background 0.2s; }
+.talk:active { transform: scale(0.97); }
+.talk.recording { background: #3a1d1d; border-color: #e05252; color: #ffd7d7; }
+.talk.recording .mic { color: #ff6b6b; animation: pulse 1.2s infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+.hint { font-size: 0.8rem; opacity: 0.55; margin: 0.75rem 0 0; }
+.error { color: #ffb3b3; background: #2a1616; border: 1px solid #4a2424; padding: 0.5rem 0.75rem; border-radius: 0.5rem; font-size: 0.85rem; }
+.transcript { margin-top: 1rem; }
+.live { font-size: 1.05rem; color: #cfe3ff; background: #161c26; padding: 0.6rem 0.8rem; border-radius: 0.5rem; border-left: 3px solid #4a7fd4; }
+.caret { animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.empty { opacity: 0.5; font-style: italic; }
+.segments { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.segment { display: flex; gap: 0.75rem; align-items: baseline; padding: 0.6rem 0.75rem; background: #161a21; border-radius: 0.5rem; border: 1px solid #232833; }
+.ts { font-variant-numeric: tabular-nums; font-size: 0.75rem; color: #8fa3c0; white-space: nowrap; }
+.seg-text { flex: 1; }
+.conf { font-size: 0.7rem; opacity: 0.6; }
+.audio audio { width: 100%; }
+footer { margin-top: 2rem; text-align: center; }
+.ghost { background: transparent; color: #9aa3b2; border: 1px solid #2a2f3a; padding: 0.4rem 1rem; border-radius: 0.4rem; cursor: pointer; }
+.ghost:hover { color: #e8e8ea; border-color: #3a4150; }
