@@ -62,6 +62,19 @@ describe('extractFromSentence', () => {
   it('returns null for non-task sentences', () => {
     expect(extractFromSentence('the sky is blue', { now })).toBeNull();
   });
+  it('keeps verb/subject after assignee mention', () => {
+    const t = extractFromSentence('@alice should review it tomorrow', { now });
+    expect(t!.title).toBe('review it');
+    expect(t!.assignee).toBe('alice');
+  });
+  it('strips leading "I need to" markers', () => {
+    const t = extractFromSentence('I need to send the report by Friday', { now });
+    expect(t!.title).toBe('send the report');
+  });
+  it('strips leading "we need to" markers', () => {
+    const t = extractFromSentence('we need to schedule the meeting tomorrow', { now });
+    expect(t!.title).toBe('schedule the meeting');
+  });
   it('uses injected NLP provider', () => {
     const t = extractFromSentence('I need to send the report', {
       now,

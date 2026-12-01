@@ -134,6 +134,21 @@ function stripClauses(sentence: string): string {
     .trim();
 }
 
+/** Strip leading filler/marker phrases from a title. */
+function normalizeTitle(title: string): string {
+  let t = title.trim();
+  // Leading "I need to" / "I have to" / "I should" style markers
+  t = t.replace(/^(?:i|we|you|they|he|she|it)\s+(?:need|have|has|must|should|will|would|could|can)\s+(?:to\s+)?/i, (m) => {
+    // keep the verb: e.g. "I need to send" -> "send"; "I should review" -> "review"
+    return '';
+  });
+  // Leading filler markers (not the actual verb)
+  t = t.replace(/^(?:please|remember\s+to|don't\s+forget\s+to|make\s+sure\s+to|remind\s+me\s+to|todo|to-do|to|need\s+to|needs\s+to|need|should|must|have\s+to|has\s+to|will|would|could|can)\s+/i, '');
+  // Collapse leftover double spaces / punctuation
+  t = t.replace(/\s+/g, ' ').replace(/^[\s,;:.-]+|[\s,;:.-]+$/g, '').trim();
+  return t;
+}
+
 /** Extract candidate tasks from a single sentence. */
 export function extractFromSentence(sentence: string, opts: ExtractOptions = {}): ExtractedTask | null {
   const now = opts.now ?? new Date();
@@ -142,7 +157,7 @@ export function extractFromSentence(sentence: string, opts: ExtractOptions = {})
   const due = parseDueDate(sentence, now);
   const assignee = parseAssignee(sentence);
   const project = parseProject(sentence);
-  const title = stripClauses(sentence);
+  const title = normalizeTitle(stripClauses(sentence));
   if (title.length < 3) return null;
 
   let confidence = 0.5;
