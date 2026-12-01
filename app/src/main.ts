@@ -17,6 +17,9 @@ const ledger = new LedgerController();
 const palette = new PaletteController();
 
 let transcripts: Transcript[] = [];
+let online = navigator.onLine;
+window.addEventListener('online', () => { online = true; renderAll(); });
+window.addEventListener('offline', () => { online = false; renderAll(); });
 
 async function persist(): Promise<void> {
   await saveVault({ transcripts, tasks: ledger.allTasks() });
@@ -97,7 +100,7 @@ function ledgerView(st: LedgerState): string {
     return [...byDay.entries()].map(([day, tasks]) => `
       <div class="cal-day"><h3>${escapeHtml(day)}</h3><ul class="task-list">${tasks.map(taskCard).join('')}</ul></div>`).join('');
   }
-  if (st.tasks.length === 0) return `<p class="empty">No tasks match.</p>`;
+  if (st.tasks.length === 0) return `<p class="empty">No tasks yet — dictate, extract, and save to build your ledger.</p>`;
   return `<ul class="task-list">${st.tasks.map(taskCard).join('')}</ul>`;
 }
 
@@ -146,6 +149,7 @@ function render(state: DictationState, rev: ReviewState, led: LedgerState, pal: 
       <header class="topbar">
         <h1>DictationLedger</h1>
         <span class="muted">core v${CORE_VERSION}</span>
+        ${!online ? '<span class="offline-badge" role="status">Offline — local mode</span>' : ''}
         <button id="palette-btn" class="ghost" title="Command palette (⌘K)">⌘K</button>
       </header>
 
@@ -154,7 +158,7 @@ function render(state: DictationState, rev: ReviewState, led: LedgerState, pal: 
           <span class="mic">${state.recording ? '■' : '●'}</span>
           ${state.recording ? 'Release / tap to stop' : 'Hold to talk'}
         </button>
-        <p class="hint">Hold the button (or press and hold Space) to dictate.</p>
+        <p class="hint">Hold the button (or press and hold <kbd>Space</kbd>) to dictate · <kbd>⌘K</kbd> palette · <kbd>E</kbd> extract · <kbd>S</kbd> save · <kbd>C</kbd> clear</p>
         ${state.error ? `<p class="error" role="alert">${escapeHtml(state.error)}</p>` : ''}
         ${!state.supported ? `<p class="error">Speech recognition unsupported — audio recording still works.</p>` : ''}
       </section>
@@ -255,12 +259,12 @@ palette.subscribe((pal) => {
 
 // Commands
 palette.setCommands([
-  { id: 'view-list', label: 'View: List', run: () => ledger.setView('list') },
-  { id: 'view-board', label: 'View: Board', run: () => ledger.setView('board') },
-  { id: 'view-calendar', label: 'View: Calendar', run: () => ledger.setView('calendar') },
-  { id: 'extract', label: 'Extract tasks from transcript', run: () => document.querySelector<HTMLButtonElement>('#extract')?.click() },
-  { id: 'save', label: 'Save reviewed tasks', run: () => document.querySelector<HTMLButtonElement>('#save')?.click() },
-  { id: 'clear', label: 'Clear dictation', run: () => document.querySelector<HTMLButtonElement>('#reset')?.click() },
+  { id: 'view-list', label: 'View: List', hint: '1', run: () => ledger.setView('list') },
+  { id: 'view-board', label: 'View: Board', hint: '2', run: () => ledger.setView('board') },
+  { id: 'view-calendar', label: 'View: Calendar', hint: '3', run: () => ledger.setView('calendar') },
+  { id: 'extract', label: 'Extract tasks from transcript', hint: 'E', run: () => document.querySelector<HTMLButtonElement>('#extract')?.click() },
+  { id: 'save', label: 'Save reviewed tasks', hint: 'S', run: () => document.querySelector<HTMLButtonElement>('#save')?.click() },
+  { id: 'clear', label: 'Clear dictation', hint: 'C', run: () => document.querySelector<HTMLButtonElement>('#reset')?.click() },
   { id: 'export-md', label: 'Export: Markdown', run: () => document.querySelector<HTMLButtonElement>('#export-md')?.click() },
   { id: 'export-txt', label: 'Export: Plain text', run: () => document.querySelector<HTMLButtonElement>('#export-txt')?.click() },
   { id: 'export-pdf', label: 'Export: PDF (print)', run: () => document.querySelector<HTMLButtonElement>('#export-pdf')?.click() },
@@ -345,7 +349,16 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.code === 'Space' && !spaceHeld && !isTypingTarget(e.target)) {
     spaceHeld = true; e.preventDefault(); controller.start();
+    return;
   }
+  if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'e') { e.preventDefault(); document.querySelector<HTMLButtonElement>('#extract')?.click(); }
+  else if (k === 's') { e.preventDefault(); document.querySelector<HTMLButtonElement>('#save')?.click(); }
+  else if (k === 'c') { e.preventDefault(); document.querySelector<HTMLButtonElement>('#reset')?.click(); }
+  else if (k === '1') { ledger.setView('list'); }
+  else if (k === '2') { ledger.setView('board'); }
+  else if (k === '3') { ledger.setView('calendar'); }
 });
 window.addEventListener('keyup', (e) => {
   if (e.code === 'Space' && spaceHeld) { spaceHeld = false; controller.stop(); }

@@ -25,3 +25,12 @@ The extension is a thin wrapper (content script + popup) that imports `@dictatio
 
 ## Persistence
 Tasks and transcripts persist in IndexedDB (`dictationledger` database) and can be exported/imported as a plain-text vault (`# DictationLedger vault v1` header, one `transcript <id> <json>` / `task <id> <json>` line per record). Use the **Export vault** / **Import vault** buttons in the footer. The vault format round-trips through `core/src/vault.ts` (`serializeVault` / `parseVault` / `vaultRoundTrip`).
+
+## Keyboard shortcuts & offline
+- `Space` (hold) — dictate (ignored while typing in inputs)
+- `⌘K` / `Ctrl+K` — command palette
+- `E` — extract tasks, `S` — save reviewed tasks, `C` — clear dictation
+- `1` / `2` / `3` — list / board / calendar views
+- `Esc` — close palette; arrow keys + Enter navigate it
+
+The app is an installable PWA: a service worker (`app/public/sw.js`) caches the app shell for offline use, and a manifest (`app/public/manifest.webmanifest`) provides install metadata. When the network drops, an "Offline — local mode" badge appears in the top bar; all features (IndexedDB persistence, vault export/import, export, search) work offline.

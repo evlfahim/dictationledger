@@ -36,5 +36,5 @@ Core logic lives in a framework-agnostic TypeScript package (core/: parser, task
 - [x] 7. Implement one-click export (Markdown/text/PDF) with provenance footnotes and tests
 - [x] 8. Add local persistence: IndexedDB store + plain-text vault export/import, with a round-trip test
 - [x] 9. Add search across transcripts, tasks, and audio
-- [ ] 10. Add keyboard shortcuts and hotkey dictation; polish empty states and offline behavior
+- [x] 10. Add keyboard shortcuts and hotkey dictation; polish empty states and offline behavior
 - [ ] 11. Write the README: how to run the app, how to run tests, and how to turn the core into a browser extension (thin wrapper importing core/)
