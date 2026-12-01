@@ -4,6 +4,8 @@ import { ReviewController, type ReviewState } from './review';
 import { LedgerController, type LedgerState } from './ledger';
 import { PaletteController, type PaletteState } from './palette';
 import { exportMarkdownFile, exportTextFile, exportPdf } from './export';
+import { loadVault, saveVault, downloadVault, parseVaultText } from './vault';
+import type { Transcript } from '@dictationledger/core';
 import './style.css';
 
 const app = document.querySelector<HTMLDivElement>('#app');
@@ -13,6 +15,27 @@ const controller = new DictationController();
 const review = new ReviewController();
 const ledger = new LedgerController();
 const palette = new PaletteController();
+
+let transcripts: Transcript[] = [];
+
+async function persist(): Promise<void> {
+  await saveVault({ transcripts, tasks: ledger.allTasks() });
+}
+
+function importVaultFile(file: File): void {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = parseVaultText(String(reader.result ?? ''));
+      transcripts = data.transcripts;
+      ledger.replaceAll(data.tasks);
+      persist();
+    } catch (err) {
+      alert(`Vault import failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+  reader.readAsText(file);
+}
 
 function dictationSegmentsToCore(state: DictationState, transcriptId: string): Segment[] {
   return state.segments.map((s) => ({
@@ -165,6 +188,9 @@ function render(state: DictationState, rev: ReviewState, led: LedgerState, pal: 
 
       <footer>
         <button id="reset" class="ghost">Clear</button>
+        <button id="vault-export" class="ghost" title="Download plain-text vault">Export vault</button>
+        <button id="vault-import" class="ghost" title="Import plain-text vault">Import vault</button>
+        <input id="vault-file" type="file" accept=".txt,.vault,text/plain" hidden />
       </footer>
     </main>
     ${paletteHtml}`;
@@ -202,6 +228,7 @@ review.subscribe((rev) => {
 ledger.subscribe((led) => {
   const key = `${led.view}|${led.search}|${led.projectFilter}|${led.statusFilter}|${led.tasks.map((t) => t.id + t.status + t.title + t.due).join('|')}`;
   if (key !== lastLedKey) { lastLedKey = key; renderAll(); }
+  persist();
 });
 
 palette.subscribe((pal) => {
@@ -232,6 +259,8 @@ window.addEventListener('pointerup', () => { if (controller.getState().recording
 app.addEventListener('click', (e) => {
   const t = e.target as HTMLElement;
   if (t.closest('#reset')) { controller.reset(); review.clear(); return; }
+  if (t.closest('#vault-export')) { downloadVault({ transcripts, tasks: ledger.allTasks() }); return; }
+  if (t.closest('#vault-import')) { document.querySelector<HTMLInputElement>('#vault-file')?.click(); return; }
   if (t.closest('#export-md')) { exportMarkdownFile(ledger.getState().tasks); return; }
   if (t.closest('#export-txt')) { exportTextFile(ledger.getState().tasks); return; }
   if (t.closest('#export-pdf')) { exportPdf(ledger.getState().tasks); return; }
@@ -244,7 +273,10 @@ app.addEventListener('click', (e) => {
   }
   if (t.closest('#save')) {
     const saved = review.save();
+    const tr = review.getState().transcript;
+    if (tr && !transcripts.some((x) => x.id === tr.id)) transcripts.push(tr);
     if (saved.length) ledger.addTasks(saved);
+    persist();
     return;
   }
   if (t.closest('#palette-btn')) { palette.toggle(); return; }
@@ -275,6 +307,12 @@ app.addEventListener('input', (e) => {
 
 app.addEventListener('change', (e) => {
   const t = e.target as HTMLElement;
+  if (t.id === 'vault-file') {
+    const f = (t as HTMLInputElement).files?.[0];
+    if (f) importVaultFile(f);
+    (t as HTMLInputElement).value = '';
+    return;
+  }
   if (t.id === 'ledger-project') ledger.setProjectFilter((t as HTMLSelectElement).value || null);
   else if (t.id === 'ledger-status') ledger.setStatusFilter((t as HTMLSelectElement).value as TaskStatus | 'all');
 });
@@ -303,3 +341,7 @@ function isTypingTarget(t: EventTarget | null): boolean {
 
 let spaceHeld = false;
 renderAll();
+loadVault().then((data) => {
+  transcripts = data.transcripts;
+  ledger.loadTasks(data.tasks);
+});

@@ -106,4 +106,18 @@ export class LedgerController {
   }
 
   count(): number { return this.store.count(); }
+
+  allTasks(): Task[] { return this.store.list(); }
+
+  loadTasks(tasks: Task[]): void {
+    for (const t of tasks) { try { this.store.add(t); } catch { /* duplicate */ } }
+    this.emit();
+  }
+
+  replaceAll(tasks: Task[]): void {
+    this.store.clear();
+    for (const t of tasks) { try { this.store.add(t); } catch { /* duplicate */ } }
+    this.emit();
+  }
 }
+

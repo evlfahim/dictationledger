@@ -22,3 +22,6 @@ One-click export from the ledger header: **MD** (Markdown download), **TXT** (pl
 
 ## Browser extension (later)
 The extension is a thin wrapper (content script + popup) that imports `@dictationledger/core` — no UI code lives in core.
+
+## Persistence
+Tasks and transcripts persist in IndexedDB (`dictationledger` database) and can be exported/imported as a plain-text vault (`# DictationLedger vault v1` header, one `transcript <id> <json>` / `task <id> <json>` line per record). Use the **Export vault** / **Import vault** buttons in the footer. The vault format round-trips through `core/src/vault.ts` (`serializeVault` / `parseVault` / `vaultRoundTrip`).
